@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Lock, Unlock, Fingerprint, ShieldOff } from 'lucide-react';
 import { KeyStorageService } from '../services/keyStorageService';
 import { useSessionManager }    from '../hooks/useSessionManager';
@@ -146,7 +146,7 @@ export const AppLock = ({ children }: { children: React.ReactNode }) => {
 
 
 
-  const recordFailure = () => {
+  const recordFailure = useCallback(() => {
     const n = failedAttempts + 1;
     setFailedAttempts(n);
     localStorage.setItem('failed_attempts', String(n));
@@ -163,10 +163,10 @@ export const AppLock = ({ children }: { children: React.ReactNode }) => {
     } else {
       setError(`Incorrect PIN — ${5 - n} attempt${5 - n === 1 ? '' : 's'} remaining.`);
     }
-  };
+  }, [failedAttempts]);
 
   // ── First-time setup ──────────────────────────────────────────────────────
-  const handleSetup = async () => {
+  const handleSetup = useCallback(async () => {
     if (pin.length < 4) { setError('PIN must be at least 4 digits'); return; }
     try {
       await KeyStorageService.generateOwnerEnvironment(pin);
@@ -177,10 +177,10 @@ export const AppLock = ({ children }: { children: React.ReactNode }) => {
     } catch {
       setError('Failed to initialise security environment');
     }
-  };
+  }, [pin]);
 
   // ── PIN unlock ────────────────────────────────────────────────────────────
-  const handleUnlock = async () => {
+  const handleUnlock = useCallback(async () => {
     if (lockoutUntil) return;
 
     try {
@@ -215,7 +215,7 @@ export const AppLock = ({ children }: { children: React.ReactNode }) => {
     } catch {
       setError('An error occurred during unlock');
     }
-  };
+  }, [isIdleLocked, lockoutUntil, pin, recordFailure]);
 
   // ── Biometric unlock (idle only) ──────────────────────────────────────────
   const handleBiometricUnlock = async () => {
